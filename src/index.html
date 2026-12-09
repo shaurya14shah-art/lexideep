@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06223d">
+<title>Lexideep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --ink:#eaf6fd;--mute:#9cc0d4;--dim:#5f8299;--accent:#5eead4;--warn:#fda4af;
+  --glass:rgba(4,20,38,.58);--glass2:rgba(2,10,22,.72);--line:rgba(160,220,255,.15);
+  --t-miss:#475569;--t-surface:#e2e8f0;--t-clever:#c084fc;--t-reef:#38bdf8;--t-rare:#4ade80;--t-abyss:#fb923c;--t-gem:#fde047;
+  --anchor:36vh;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#03101f;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Bricolage Grotesque",Inter,sans-serif;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* ================= SCENE ================= */
+#scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#water{position:absolute;inset:0}
+#world{position:absolute;left:0;right:0;top:0;height:0;will-change:transform}
+.sky{position:absolute;left:0;right:0;top:-110vh;height:110vh;background:linear-gradient(180deg,#5fb4e0 0%,#a9dcf2 70%,#dff4fb 100%)}
+.sun{position:absolute;right:18%;bottom:22vh;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#fffbe6 0 35%,rgba(255,240,190,.6) 50%,transparent 70%)}
+.waves{position:absolute;left:-50%;width:200%;top:-26px;height:40px;animation:waves 9s linear infinite}
+.waves.b{top:-18px;opacity:.7;animation-duration:13s;animation-direction:reverse}
+@keyframes waves{to{transform:translateX(25%)}}
+.cr{position:absolute;transform:translate(-50%,-50%)}
+.cr svg{display:block;overflow:visible}
+.swim{animation:swim var(--sd,22s) ease-in-out infinite alternate}
+@keyframes swim{from{translate:-9vw 0}to{translate:9vw 0}}
+.bob{animation:bob 4s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -10px}}
+.pulse{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scaleY(.88) scaleX(1.06)}}
+.glow{animation:glow 3s ease-in-out infinite}
+@keyframes glow{50%{opacity:.45}}
+.rays{position:absolute;inset:0 0 auto 0;height:80vh;background:repeating-linear-gradient(100deg,rgba(255,255,255,.0) 0 40px,rgba(255,255,255,.09) 60px,rgba(255,255,255,0) 90px);mask-image:linear-gradient(180deg,#000,transparent);-webkit-mask-image:linear-gradient(180deg,#000,transparent);animation:rays 12s ease-in-out infinite alternate}
+@keyframes rays{to{transform:translateX(-60px)}}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#sub{position:absolute;left:50%;top:var(--anchor);width:132px;height:72px;transform:translate(-50%,-50%)}
+#sub .hull{animation:bob 3.2s ease-in-out infinite alternate}
+#beam{position:absolute;left:96px;top:40px;width:520px;height:300px;transform-origin:0 0;transform:rotate(28deg) translateY(-50%);background:radial-gradient(ellipse at 0% 50%,rgba(255,250,210,.55),rgba(255,250,210,.12) 40%,transparent 70%);clip-path:polygon(0 46%,100% 0,100% 100%,0 54%);opacity:0;transition:opacity .4s}
+#sub.shake{animation:shake .5s}
+#gauge{position:absolute;right:12px;top:12vh;height:66vh;width:6px;border-radius:6px;overflow:visible}
+#gauge .band{position:absolute;left:0;width:100%}
+#gauge .lbl{position:absolute;right:14px;transform:translateY(-50%);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(200,230,245,.5);white-space:nowrap}
+#gmark{position:absolute;right:-4px;width:14px;height:14px;transform:translateY(-50%)}
+#gmark::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+#gmark span{position:absolute;right:20px;top:50%;transform:translateY(-50%);font:700 12px "JetBrains Mono",monospace;color:var(--accent);white-space:nowrap;text-shadow:0 1px 6px #000}
+#zone{position:absolute;left:0;right:0;top:calc(var(--anchor) - 120px);text-align:center;opacity:0;transition:opacity .6s,transform .6s;transform:translateY(10px)}
+#zone.on{opacity:1;transform:none}
+#zone b{display:block;font:800 13px Inter;letter-spacing:.35em;color:var(--accent)}
+#zone span{font-family:"Bricolage Grotesque";font-size:30px;font-weight:800;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+#vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% var(--anchor),transparent 30%,rgba(0,0,0,var(--vig,0)) 85%)}
+
+/* ================= UI ================= */
+main{position:relative;z-index:5;max-width:600px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 34px 28px 16px;min-height:100dvh;display:flex;flex-direction:column}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:18px;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.solid{background:var(--glass2)}
+.grow{flex:1;min-height:20px}
+.dock{animation:rise .5s cubic-bezier(.2,.9,.3,1)}
+.glass.dock{background:var(--glass2)}
+.depth{white-space:nowrap}
+@media (max-width:480px){.hud .depth{font-size:26px}.pips{gap:4px}.pips i{width:13px;height:13px}}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 16px;border-radius:14px;background:rgba(10,40,66,.55);border:1px solid var(--line);font-weight:600;transition:transform .12s,background .2s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn:hover{background:rgba(20,64,96,.7)}.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(135deg,#5eead4,#22d3ee 60%,#38bdf8);color:#02131f;border:0;font-weight:800;box-shadow:0 6px 24px rgba(34,211,238,.25)}
+.btn.small{width:auto;padding:10px 16px;border-radius:12px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mute{color:var(--mute)}.dim{color:var(--dim)}
+.back{font-size:14px;color:var(--mute);padding:6px 0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.chip{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#02131f;white-space:nowrap}
+.t-miss{background:var(--t-miss);color:#e2e8f0}.t-surface{background:var(--t-surface)}.t-clever{background:var(--t-clever)}
+.t-reef{background:var(--t-reef)}.t-rare{background:var(--t-rare)}.t-abyss{background:var(--t-abyss)}.t-gem{background:var(--t-gem);box-shadow:0 0 14px rgba(253,224,71,.5)}
+.shadow{text-shadow:0 2px 14px rgba(0,0,0,.55)}
+
+/* home */
+.title{text-align:center;margin-top:5vh}
+.title h1{font-size:clamp(44px,12vw,68px);font-weight:800;letter-spacing:-.035em;color:#04314f;line-height:.9}
+.title p{margin:8px 0 0;color:#0b4f78;font-style:italic;font-weight:500}
+.menu{display:grid;gap:9px}
+.menu .btn{justify-content:space-between}
+.menu small{color:var(--mute);font-weight:500;font-size:13px}
+.bar{height:7px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#5eead4,#a3e635);border-radius:9px;transition:width .6s}
+
+/* dive */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;padding:10px 14px;border-radius:16px;background:rgba(2,16,32,.5);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hud .pips{margin-top:0}
+.depth{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:34px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.depth small{font-size:15px;color:var(--mute)}
+.pips{display:flex;gap:5px;margin-top:8px}.pips i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2)}
+.pips i.cur{border-color:var(--accent);box-shadow:0 0 10px var(--accent)}
+.prompt{font-family:"Bricolage Grotesque";font-size:clamp(21px,5.6vw,27px);line-height:1.18;font-weight:800;margin:6px 0 12px}
+.o2{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.o2 b{font:700 12px "JetBrains Mono";color:var(--accent);min-width:42px}
+.o2 .track{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}
+.o2 .track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22d3ee,#5eead4);transform-origin:left}
+.o2.low b{color:var(--warn)}.o2.low .track i{background:var(--warn)}
+.ans{display:flex;gap:8px}
+.ans input{flex:1;min-width:0;font:inherit;font-size:18px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(1,8,18,.6);color:var(--ink);outline:none}
+.ans input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(94,234,212,.15)}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.feedback{min-height:22px;margin-top:10px;font-size:14px;color:var(--warn)}
+.feedback b{color:var(--ink)}
+.tried{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.tried span{font-size:12px;color:var(--dim);text-decoration:line-through}
+.splash{position:fixed;left:50%;top:calc(var(--anchor) + 56px);transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;animation:splash 2.4s ease forwards;width:90%}
+.splash .w{font-family:"Bricolage Grotesque";font-size:38px;font-weight:800;text-shadow:0 3px 24px rgba(0,0,0,.7)}
+.splash .chip{font-size:13px;padding:5px 12px;margin-top:6px}
+.splash .plus{font:700 18px "JetBrains Mono";color:var(--accent);margin-top:6px;text-shadow:0 2px 10px #000}
+@keyframes splash{0%{opacity:0;transform:translate(-50%,16px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.sheet{max-height:56vh;overflow:auto;overscroll-behavior:contain}
+.alist{display:grid;gap:6px;margin-top:10px}
+.aw{border-radius:12px;border:1px solid var(--line);background:rgba(1,8,18,.45);overflow:hidden}
+.aw>button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;text-align:left}
+.aw .wname{font-weight:700}
+.aw.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.aw.new .wname::after{content:"new";margin-left:7px;font-size:10px;color:var(--accent);vertical-align:super}
+.aw .def{padding:0 12px 12px;font-size:14px;color:var(--mute);display:none}
+.aw.open .def{display:block}
+.def em{display:block;margin-top:6px;color:var(--ink);font-style:italic}
+.pts{font:500 12px "JetBrains Mono";color:var(--mute)}
+
+/* result */
+.profile{width:100%;height:auto;display:block;margin:12px 0 4px}
+.share{white-space:pre-line;font-size:22px;letter-spacing:3px;text-align:center}
+.list{display:grid;gap:8px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);text-align:left}
+.search{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(1,8,18,.6);color:var(--ink);outline:none;margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.seg button{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--mute);background:rgba(1,8,18,.4)}
+.seg button.on{background:var(--accent);color:#02131f;border-color:var(--accent);font-weight:700}
+.stat{padding:14px;border-radius:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.stat b{display:block;font:700 24px "JetBrains Mono"}.stat span{font-size:12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#071a2e;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9;font-size:14px;animation:rise .3s}
+.pagehead{margin:6px 0 14px}
+/* party */
+.puffer{font-size:84px;text-align:center;line-height:1;transition:transform .25s;user-select:none;filter:drop-shadow(0 0 20px rgba(253,224,71,.3))}
+.players{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.pl{padding:7px 12px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:14px}
+.pl.turn{border-color:var(--accent);box-shadow:0 0 18px rgba(94,234,212,.35)}
+.pl.out{opacity:.35;text-decoration:line-through}
+.used{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.used span{font-size:12px;padding:3px 8px;border-radius:8px;background:rgba(94,234,212,.15);color:var(--accent)}
+.pin{display:flex;gap:8px;margin-bottom:8px}.pin input{flex:1}
+label.opt{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+select{font:inherit;background:#0b1e33;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+@media (min-width:760px){#gauge .lbl{display:block}}
+@media (max-width:759px){#gauge .lbl{display:none}#sub{left:42%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="scene">
+  <div id="water"></div>
+  <div id="world"></div>
+  <div class="rays" id="rays"></div>
+  <canvas id="fx"></canvas>
+  <div id="vignette"></div>
+  <div id="sub">
+    <div id="beam"></div>
+    <svg class="hull" viewBox="0 0 132 72" width="132" height="72">
+      <defs>
+        <linearGradient id="hullg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd25e"/><stop offset=".55" stop-color="#f4a623"/><stop offset="1" stop-color="#b86b0c"/></linearGradient>
+        <radialGradient id="glass" cx=".35" cy=".35"><stop offset="0" stop-color="#d9fbff"/><stop offset=".5" stop-color="#4cc3e6"/><stop offset="1" stop-color="#0b4a6b"/></radialGradient>
+      </defs>
+      <rect x="44" y="6" width="30" height="16" rx="5" fill="#e08f16"/><rect x="56" y="0" width="4" height="9" rx="2" fill="#9a5a0a"/>
+      <path d="M14 40 Q14 18 50 18 L92 18 Q118 18 118 40 Q118 62 92 62 L50 62 Q14 62 14 40Z" fill="url(#hullg)"/>
+      <path d="M22 30 Q40 22 96 24" stroke="#fff6d6" stroke-width="3" stroke-linecap="round" fill="none" opacity=".55"/>
+      <circle cx="94" cy="40" r="13" fill="#7a4a0a"/><circle cx="94" cy="40" r="10" fill="url(#glass)"/>
+      <circle cx="62" cy="40" r="6" fill="#7a4a0a"/><circle cx="62" cy="40" r="4.2" fill="url(#glass)"/>
+      <circle cx="42" cy="40" r="6" fill="#7a4a0a"/><circle cx="42" cy="40" r="4.2" fill="url(#glass)"/>
+      <rect x="2" y="34" width="14" height="12" rx="3" fill="#8a540d"/>
+      <g class="prop"><ellipse cx="4" cy="40" rx="3" ry="13" fill="#5b3a0b"/></g>
+      <rect x="114" y="44" width="12" height="8" rx="3" fill="#8a540d"/><circle cx="126" cy="48" r="3.5" fill="#fffbe0"/>
+      <path d="M40 62 L34 70 M92 62 L98 70 M30 70 H104" stroke="#8a540d" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div id="gauge"><div id="gmark"><span>0 m</span></div></div>
+  <div id="zone"><b>ENTERING</b><span></span></div>
+</div>
+<main id="app"></main>
+<script src="data.js"></script>
+<script>
+(() => {
+'use strict';
+const W = window.LEXI_WORDS, P = window.LEXI_PROMPTS;
+const byN = new Map(W.map(w => [w.n, w]));
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ======================================================================
+   OCEAN SCENE — a camera that descends through a world measured in metres
+   ====================================================================== */
+const OFF = 30;                 // in-dive camera sits 30 m below the surface at score 0
+const PPM = 1.0;                // pixels per metre
+const ZONES = [
+  {d:0,    name:'Sunlight Zone', col:'#7dd3fc'},
+  {d:200,  name:'Twilight Zone', col:'#3b82f6'},
+  {d:1000, name:'Midnight Zone', col:'#6366f1'},
+  {d:4000, name:'Abyssal Zone',  col:'#a855f7'},
+  {d:6000, name:'Hadal Trench',  col:'#f43f5e'},
+];
+const STOPS = [[0,[44,160,208]],[60,[22,124,182]],[200,[10,82,132]],[600,[8,46,86]],[1000,[6,27,54]],[2500,[4,18,38]],[4000,[3,12,27]],[6000,[2,6,16]],[7200,[1,3,8]]];
+function colorAt(d){
+  d = clamp(d, 0, 7200);
+  for (let i = 1; i < STOPS.length; i++){
+    const [d1, c1] = STOPS[i]; const [d0, c0] = STOPS[i-1];
+    if (d <= d1){ const k = (d - d0) / (d1 - d0); return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',')})`; }
+  }
+  return 'rgb(1,3,8)';
+}
+const zoneIdx = d => { let z = 0; ZONES.forEach((Z, i) => { if (d >= Z.d) z = i; }); return z; };
+
+/* ---- creatures (original SVG silhouettes) ---- */
+const SVG = {
+  school: () => `<svg width="150" height="70" viewBox="0 0 150 70">${[[0,10],[30,0],[54,18],[20,34],[70,40],[96,12],[110,36],[44,54],[84,58]].map(([x,y]) =>
+    `<path transform="translate(${x} ${y})" d="M0 6 Q9 -1 18 6 Q9 13 0 6Z M17 6 L25 0 L24 12Z" fill="#d7eef9" opacity=".75"/>`).join('')}</svg>`,
+  manta: () => `<svg width="220" height="90" viewBox="0 0 220 90"><path d="M0 34 Q46 2 92 26 Q110 14 128 26 Q174 2 220 34 Q168 46 122 40 L112 86 L100 40 Q52 46 0 34Z" fill="#123d5c" opacity=".85"/><path d="M98 28 Q110 22 122 28" stroke="#2a6a90" stroke-width="3" fill="none"/></svg>`,
+  jelly: (c = '#f9a8d4', deep = false) => `<svg width="70" height="130" viewBox="0 0 70 130">
+    <g class="pulse" style="transform-origin:35px 20px">
+      <path d="M5 34 Q5 3 35 3 Q65 3 65 34 Q50 29 35 34 Q20 29 5 34Z" fill="${c}" opacity="${deep ? .8 : .55}" ${deep ? `style="filter:drop-shadow(0 0 10px ${c})"` : ''}/>
+      <path d="M14 22 Q35 6 56 22" stroke="#fff" stroke-width="2" fill="none" opacity=".4"/>
+    </g>
+    ${[12, 24, 35, 46, 58].map((x, i) => `<path d="M${x} 33 q${i % 2 ? 6 : -6} 18 0 36 q${i % 2 ? -6 : 6} 18 0 36 q${i % 2 ? 4 : -4} 12 0 22" stroke="${c}" stroke-width="1.6" fill="none" opacity=".6"/>`).join('')}</svg>`,
+  whale: () => `<svg width="320" height="100" viewBox="0 0 320 100"><path d="M0 46 Q0 12 70 12 L200 20 Q246 26 280 36 L316 14 L308 48 L316 82 L278 58 Q232 70 186 72 L70 80 Q0 80 0 46Z" fill="#0f2236"/><path d="M20 62 Q60 74 120 70" stroke="#1d3a55" stroke-width="3" fill="none"/><circle cx="46" cy="38" r="3" fill="#2c4f6e"/><path d="M140 70 L160 92 L176 70Z" fill="#0f2236"/></svg>`,
+  angler: () => `<svg width="170" height="130" viewBox="0 0 170 130">
+    <defs><radialGradient id="lure"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#7cf5e6"/><stop offset="1" stop-color="#7cf5e6" stop-opacity="0"/></radialGradient></defs>
+    <circle class="glow" cx="22" cy="22" r="24" fill="url(#lure)"/><circle cx="22" cy="22" r="5" fill="#fffbe0"/>
+    <path d="M24 26 Q50 10 70 58" stroke="#2b2f3d" stroke-width="3" fill="none"/>
+    <path d="M40 80 Q46 46 96 46 Q140 46 150 74 L168 56 L164 92 L170 118 L148 98 Q130 122 92 120 Q46 118 40 80Z" fill="#1a1e2b"/>
+    <path d="M42 84 L52 78 L58 90 L66 80 L72 92 L80 82 L86 94 L92 84" stroke="#e8eef5" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+    <circle cx="86" cy="66" r="7" fill="#c8f7ff" opacity=".85"/><circle cx="86" cy="66" r="3" fill="#000"/></svg>`,
+  squid: () => `<svg width="110" height="300" viewBox="0 0 110 300"><path d="M55 0 Q90 40 82 110 L28 110 Q20 40 55 0Z" fill="#4a1d2a"/><path d="M20 70 L0 40 L30 60Z M90 70 L110 40 L80 60Z" fill="#4a1d2a"/>
+    ${[30, 40, 50, 60, 70, 80].map((x, i) => `<path d="M${x} 108 q${i % 2 ? 10 : -10} 50 0 100 q${i % 2 ? -8 : 8} 40 0 ${i === 1 || i === 4 ? 90 : 60}" stroke="#4a1d2a" stroke-width="${i === 1 || i === 4 ? 3 : 5}" fill="none"/>`).join('')}
+    <circle cx="44" cy="86" r="6" fill="#ffd6e0" opacity=".5"/><circle cx="66" cy="86" r="6" fill="#ffd6e0" opacity=".5"/></svg>`,
+  siphon: () => `<svg width="260" height="90" viewBox="0 0 260 90" style="filter:drop-shadow(0 0 8px #60a5fa)">${Array.from({length: 22}, (_, i) => {
+    const x = 8 + i * 11.5, y = 45 + Math.sin(i / 2.4) * 26; return `<circle class="glow" style="animation-delay:${-i * .14}s" cx="${x}" cy="${y}" r="${4 - i * .1}" fill="#93c5fd"/>`; }).join('')}</svg>`,
+  floor: () => `<svg width="1600" height="260" viewBox="0 0 1600 260" preserveAspectRatio="none" style="width:200vw">
+    <path d="M0 60 Q120 20 260 50 T540 40 T820 60 T1100 30 T1380 55 T1600 40 V260 H0Z" fill="#06090f"/>
+    <path d="M640 52 L660 -40 L680 -60 L700 -36 L716 52Z" fill="#0b0f18"/>
+    ${Array.from({length: 7}, (_, i) => `<circle class="glow" style="animation-delay:${-i * .5}s" cx="${670 + Math.sin(i) * 14}" cy="${-70 - i * 24}" r="${10 + i * 5}" fill="#1f2937" opacity=".35"/>`).join('')}
+    ${[560, 580, 596, 740, 756, 774, 790].map((x, i) => `<rect x="${x}" y="${18 - (i % 3) * 14}" width="6" height="${40 + (i % 3) * 14}" fill="#e5e7eb" opacity=".8"/><circle cx="${x + 3}" cy="${18 - (i % 3) * 14}" r="6" fill="#ef4444"/>`).join('')}</svg>`,
+};
+const CREATURES = [
+  {d:46,   x:72, k:'school', sd:'18s'}, {d:120, x:20, k:'school', sd:'24s'}, {d:170, x:66, k:'manta', sd:'30s'},
+  {d:330,  x:18, k:'jelly', a:['#f9a8d4']}, {d:520, x:80, k:'jelly', a:['#c4b5fd']}, {d:780, x:30, k:'jelly', a:['#99f6e4']},
+  {d:1260, x:58, k:'whale', sd:'40s'}, {d:1720, x:16, k:'jelly', a:['#a5f3fc', true]}, {d:2300, x:74, k:'angler', sd:'26s'},
+  {d:2900, x:24, k:'siphon', sd:'34s'}, {d:3500, x:66, k:'squid', sd:'44s'}, {d:4300, x:24, k:'angler', sd:'30s'},
+  {d:5000, x:70, k:'siphon', sd:'38s'}, {d:5600, x:36, k:'jelly', a:['#f0abfc', true]}, {d:6350, x:72, k:'angler', sd:'28s'},
+];
+const world = $('#world');
+world.innerHTML = `<div class="sky"><div class="sun"></div></div>
+  <svg class="waves" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20 Q75 0 150 20 T300 20 T450 20 T600 20 T750 20 T900 20 T1050 20 T1200 20 V40 H0Z" fill="#2ca0d0"/></svg>
+  <svg class="waves b" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 22 Q60 6 120 22 T240 22 T360 22 T480 22 T600 22 T720 22 T840 22 T960 22 T1080 22 T1200 22 V40 H0Z" fill="#3fb3dd"/></svg>`
+  + CREATURES.map(c => `<div class="cr ${c.sd ? 'swim' : 'bob'}" style="top:${c.d * PPM}px;left:${c.x}%;--sd:${c.sd || '0s'}">${SVG[c.k](...(c.a || []))}</div>`).join('')
+  + `<div class="cr" style="top:${7092 * PPM}px;left:50%;transform:translate(-50%,-18%)">${SVG.floor()}</div>`;
+
+/* ---- gauge ---- */
+const gauge = $('#gauge');
+ZONES.forEach((Z, i) => {
+  const a = Z.d / 7000, b = (ZONES[i + 1]?.d ?? 7000) / 7000;
+  gauge.insertAdjacentHTML('afterbegin', `<div class="band" style="top:${a * 100}%;height:${(b - a) * 100}%;background:${Z.col};opacity:.55;${i === 0 ? 'border-radius:6px 6px 0 0' : ''}${i === 4 ? 'border-radius:0 0 6px 6px' : ''}"></div>${i ? `<div class="lbl" style="top:${(a + b) / 2 * 100}%">${Z.name}</div>` : ""}`);
+});
+const gmark = $('#gmark'), gtxt = $('#gmark span');
+
+/* ---- camera + render loop ---- */
+const scene = {
+  cam: 0, from: 0, to: 0, t0: 0, dur: 1, zone: 0, label: 0,
+  go(d, dur){ this.from = this.cam; this.to = d; this.t0 = performance.now(); this.dur = dur ?? Math.min(2200, 500 + Math.abs(d - this.cam) * .9); return this.dur; },
+  jump(d){ this.cam = this.from = this.to = d; this.zone = zoneIdx(d); },
+  shake(){ const s = $('#sub'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); },
+};
+const fx = $('#fx'), g = fx.getContext('2d');
+let VW = 0, VH = 0, DPR = 1, motes = [], bubbles = [];
+function resize(){
+  DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight;
+  fx.width = VW * DPR; fx.height = VH * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  motes = Array.from({length: Math.round(VW * VH / 9000)}, () => ({x: Math.random() * VW, y: Math.random() * VH, r: Math.random() * 1.5 + .4, z: Math.random() * .7 + .3, v: Math.random() * .15 + .03, glowSeed: Math.random()}));
+}
+resize(); addEventListener('resize', resize);
+const water = $('#water'), rays = $('#rays'), beam = $('#beam'), vig = $('#vignette'), zoneEl = $('#zone');
+const anchorPx = () => VH * .36;
+let zoneTimer;
+const ease = k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastCam = 0;
+function frame(now){
+  const k = REDUCED ? 1 : clamp((now - scene.t0) / scene.dur, 0, 1);
+  scene.cam = scene.from + (scene.to - scene.from) * ease(k);
+  const cam = scene.cam, vel = cam - lastCam; lastCam = cam;
+  const A = anchorPx();
+  world.style.transform = `translateY(${A - cam * PPM}px)`;
+  water.style.background = `linear-gradient(180deg, ${colorAt(cam - A / PPM)} 0%, ${colorAt(cam)} 36%, ${colorAt(cam + (VH - A) / PPM)} 100%)`;
+  rays.style.opacity = clamp(1 - cam / 260, 0, 1) * .9;
+  beam.style.opacity = clamp((cam - 160) / 700, 0, .95);
+  vig.style.setProperty('--vig', clamp(cam / 2500, 0, .85).toFixed(2));
+  const shown = Math.max(0, Math.round(cam - OFF));
+  gmark.style.top = clamp(shown / 7000, 0, 1) * 100 + '%';
+  gtxt.textContent = shown.toLocaleString() + ' m';
+  const z = zoneIdx(cam);
+  if (z !== scene.zone){
+    scene.zone = z;
+    if (z > 0 || vel < 0){ zoneEl.querySelector('span').textContent = ZONES[z].name; zoneEl.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = setTimeout(() => zoneEl.classList.remove('on'), 1900); }
+  }
+  // particles: marine snow streams upward as the camera descends
+  g.clearRect(0, 0, VW, VH);
+  const deep = clamp(cam / 3000, 0, 1);
+  for (const p of motes){
+    p.y -= vel * PPM * p.z + p.v; p.x += Math.sin((p.y + p.glowSeed * 400) / 70) * .15;
+    if (p.y < -10){ p.y = VH + 10; p.x = Math.random() * VW; } if (p.y > VH + 10){ p.y = -10; p.x = Math.random() * VW; }
+    const streak = Math.min(30, Math.abs(vel) * p.z * 1.4);
+    const lum = p.glowSeed < deep * .25;
+    g.fillStyle = lum ? `rgba(120,240,255,${.5 + .4 * Math.sin(now / 500 + p.glowSeed * 20)})` : `rgba(200,235,250,${.25 + p.z * .35})`;
+    if (streak > 2){ g.fillRect(p.x - p.r / 2, p.y, p.r, streak); }
+    else { g.beginPath(); g.arc(p.x, p.y, lum ? p.r * 1.6 : p.r, 0, 7); g.fill(); }
+  }
+  // bubbles from the sub while it moves
+  const sub = $('#sub').getBoundingClientRect();
+  if (Math.abs(vel) > .3 && cam > 5 && bubbles.length < 120) for (let i = 0; i < 2; i++) bubbles.push({x: sub.left + 10 + Math.random() * 20, y: sub.top + sub.height / 2 + Math.random() * 10, r: Math.random() * 3 + 1.5, v: Math.random() * 1.2 + .8});
+  if (cam > 5 && Math.random() < .04) bubbles.push({x: sub.left + 14, y: sub.top + 34, r: 2, v: .9});
+  g.strokeStyle = 'rgba(220,245,255,.55)'; g.lineWidth = 1;
+  bubbles = bubbles.filter(b => { b.y -= b.v + vel * PPM * .6; b.x += Math.sin(b.y / 12) * .4; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.stroke(); return b.y > -10 && b.y < VH + 20 && (cam - (sub.top + 36 - b.y) / PPM) > 0; });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ======================================================================
+   GAME DATA, TIERS, MATCHING
+   ====================================================================== */
+const TIERS = {
+  miss:   {name:'Out of air',  pts:0,   emo:'⬛'},
+  surface:{name:'Surface',     pts:10,  emo:'⬜'},
+  clever: {name:'Show-off',    pts:15,  emo:'🟪'},
+  reef:   {name:'Reef',        pts:30,  emo:'🟦'},
+  rare:   {name:'Rare',        pts:60,  emo:'🟩'},
+  abyss:  {name:'Abyss',       pts:85,  emo:'🟥'},
+  gem:    {name:'One in 564',  pts:100, emo:'💎'},
+};
+const TIER_ORDER = ['gem','abyss','rare','reef','clever','surface','miss'];
+function gemOf(p){
+  if (p._gem) return p._gem;
+  const pool = p.a.filter(n => n !== p.s);
+  const list = pool.length ? pool : p.a;
+  p._gem = list.reduce((b, n) => byN.get(n).z < byN.get(b).z ? n : b, list[0]);
+  return p._gem;
+}
+function tierOf(p, n){
+  if (n === gemOf(p)) return 'gem';
+  if (n === p.s) return 'clever';
+  const z = byN.get(n).z;
+  return z >= 4.0 ? 'surface' : z >= 3.4 ? 'reef' : z >= 2.8 ? 'rare' : 'abyss';
+}
+const m = pts => (pts * 10).toLocaleString() + ' m';
+
+/* ---------- answer matching (inflections + autocorrect) ---------- */
+const clean = s => s.toLowerCase().replace(/[^a-z]/g, '');
+const stem = s => s.replace(/(ingly|edly|ations?|ities|ity|ments?|ing|ied|ies|ed|es|ly|s|e)$/,'').replace(/(.)\1$/,'$1');
+const FORMS = [];
+W.forEach(w => w.forms.forEach(f => FORMS.push({n:w.n, f:clean(f), s:stem(clean(f))})));
+function lev(a, b, max){
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({length:b.length+1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++){
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++){
+      cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/* returns candidate word numbers, best first, preferring those in `want` */
+function match(input, want){
+  const x = clean(input); if (x.length < 2) return [];
+  const pick = arr => { const u = [...new Set(arr)]; const hit = u.filter(n => want.includes(n)); return hit.length ? hit : u; };
+  let c = FORMS.filter(o => o.f === x).map(o => o.n);
+  if (c.length) return pick(c);
+  const sx = stem(x);
+  c = FORMS.filter(o => o.s === sx && sx.length >= 3).map(o => o.n);
+  if (c.length) return pick(c);
+  const tol = x.length >= 9 ? 2 : x.length >= 5 ? 1 : 0;
+  if (!tol) return [];
+  c = FORMS.filter(o => lev(x, o.f, tol) <= tol || lev(sx, o.s, tol) <= tol).map(o => o.n);
+  return pick(c);
+}
+
+/* ---------- storage ---------- */
+const KEY = 'lexideep.v1';
+const DEF = {found:{}, seen:{}, daily:{}, packs:{}, history:[], tiers:{}, settings:{timer:25, sound:true}};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+S.settings = Object.assign({}, DEF.settings, S.settings);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const foundCount = () => Object.keys(S.found).length;
+
+/* ---------- dates / rng ---------- */
+const LAUNCH = Date.UTC(2026, 10, 30);
+const dayIdx = (d = new Date()) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - LAUNCH) / 864e5) + 1;
+const dayDate = i => new Date(LAUNCH + (i - 1) * 864e5);
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const eligible = P.map((p, i) => i).filter(i => P[i].a.length >= 3);
+function dailySet(i){
+  const r = rng(i * 7919 + 17), pool = eligible.slice(), out = [];
+  while (out.length < 7){ const k = Math.floor(r() * pool.length); out.push(pool.splice(k, 1)[0]); }
+  return out;
+}
+function weightedSet(pool, k = 7){
+  pool = pool.slice(); const out = [];
+  while (out.length < k && pool.length){
+    const w = pool.map(i => 1 + 3 * P[i].a.filter(n => !S.found[n]).length / P[i].a.length);
+    let t = Math.random() * w.reduce((a, b) => a + b, 0), j = 0;
+    while ((t -= w[j]) > 0) j++;
+    out.push(pool.splice(Math.min(j, pool.length - 1), 1)[0]);
+  }
+  return out;
+}
+
+/* ---------- packs ---------- */
+const PACKS = {
+  CH:{name:'Change & Intensity', ico:'🌊'}, TR:{name:'Truth & Proof', ico:'🔎'}, CL:{name:'Clarity & Perception', ico:'👁️'},
+  CO:{name:'Conflict & Agreement', ico:'⚔️'}, MD:{name:'Mind & Mood', ico:'🧠'}, TI:{name:'Time & Sequence', ico:'⏳'},
+  PW:{name:'Power & Action', ico:'⚡'}, SC:{name:'Science, Law & History', ico:'🏛️'}, QS:{name:'Quantity & Space', ico:'📐'},
+  CR:{name:'Character & Quality', ico:'🎭'},
+};
+const packPrompts = code => P.map((p, i) => i).filter(i => P[i].p === code);
+const packWords = code => [...new Set(packPrompts(code).flatMap(i => P[i].a))];
+
+/* ---------- sound ---------- */
+let AC;
+function tone(freq, dur = .12, type = 'sine', vol = .12, when = 0){
+  if (!S.settings.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+const sfx = {
+  good: tier => { const base = {surface:392,clever:415,reef:440,rare:523,abyss:587,gem:659}[tier] || 440; [0,4,7,12].forEach((s,i) => tone(base*2**(s/12), .22, 'triangle', .1, i*.07)); tone(base / 4, 1.2, 'sine', .08, .1); },
+  bad: () => tone(140, .18, 'sawtooth', .06),
+  tick: () => tone(880, .04, 'square', .03),
+  pop: () => { tone(90, .4, 'sawtooth', .15); tone(60, .5, 'square', .08, .05); },
+  pass: () => tone(660, .07, 'triangle', .07),
+};
+
+/* ---------- ui helpers ---------- */
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+const chip = t => `<span class="chip t-${t}">${TIERS[t].name}</span>`;
+function wordCard(n, opts = {}){
+  const w = byN.get(n);
+  return `<div class="aw ${opts.mine ? 'mine open' : ''} ${opts.isNew ? 'new' : ''}">
+    <button data-toggle><span>${opts.check ? '<span style="color:var(--accent)">✓ </span>' : ''}<span class="wname">${esc(w.w)}</span> <span class="dim" style="font-size:12px">${esc(w.pos)}</span></span>
+    <span class="row">${opts.tier ? chip(opts.tier) + `<span class="pts">${TIERS[opts.tier].pts}</span>` : ''}</span></button>
+    <div class="def">${esc(w.d)}<em>“${esc(w.ex)}”</em></div></div>`;
+}
+app.addEventListener('click', e => { const b = e.target.closest('[data-toggle]'); if (b) b.parentElement.classList.toggle('open'); });
+let timerId = null;
+const stopTimer = () => { if (timerId) { cancelAnimationFrame(timerId); timerId = null; } };
+const later = [];
+const after = (ms, f) => later.push(setTimeout(f, ms));
+const clearLater = () => { while (later.length) clearTimeout(later.pop()); };
+
+/* ---------- router ---------- */
+const routes = {};
+function go(hash){ if (location.hash === hash) render(); else location.hash = hash; }
+function render(){
+  stopTimer(); party.stop(); clearLater();
+  document.querySelectorAll('.splash').forEach(e => e.remove());
+  const [name, arg] = (location.hash.slice(1) || 'home').split('/');
+  app.dataset.mode = name;
+  (routes[name] || routes.home)(arg);
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', render);
+app.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (a) go(a.dataset.go); });
+const back = (to = '#home', label = 'Back') => `<div><button class="back" data-go="${to}">← ${label}</button></div>`;
+const page = (title, body, d = 400) => { scene.go(d); app.innerHTML = `${back()}<h2 class="pagehead shadow">${title}</h2>${body}`; };
+
+/* ---------- HOME ---------- */
+routes.home = () => {
+  scene.go(0);
+  const d = dayIdx(), done = S.daily[d], fc = foundCount();
+  app.innerHTML = `
+  <div class="title"><h1>LEXIDEEP</h1><p>one in five hundred sixty-four.</p></div>
+  <div class="grow"></div>
+  <div class="menu dock">
+    <div class="glass" style="padding:14px 16px">
+      <div class="row between" style="margin-bottom:8px"><b>Words mastered</b><span class="mute mono">${fc} / ${W.length}</span></div>
+      <div class="bar"><i style="width:${fc / W.length * 100}%"></i></div>
+    </div>
+    ${done
+      ? `<button class="btn" data-go="#result/${d}"><span>🐋 Daily Dive #${d} <small>· surfaced</small></span><small class="mono">${m(done.score)}</small></button>`
+      : `<button class="btn primary" data-go="#dive/daily"><span>Daily Dive #${d}</span><span>Dive ↓</span></button>`}
+    <button class="btn" data-go="#dive/unlimited"><span>♾️ Unlimited</span><small>endless dives</small></button>
+    <div class="grid2">
+      <button class="btn" data-go="#packs">🧭 Packs</button>
+      <button class="btn" data-go="#party">🐡 Puffer</button>
+      <button class="btn" data-go="#archive">🗓️ Archive</button>
+      <button class="btn" data-go="#book">📖 Word book</button>
+      <button class="btn" data-go="#stats">📊 My dives</button>
+      <button class="btn" data-go="#how">❓ How to play</button>
+    </div>
+    <button class="btn" data-go="#settings" style="padding:10px"><small>⚙️ Settings</small></button>
+  </div>`;
+};
+
+/* ---------- DIVE ---------- */
+let dive = null;
+routes.dive = arg => {
+  const [kind, x] = (arg || 'unlimited').split(':');
+  let set, label, dayNo = null;
+  if (kind === 'daily' || kind === 'archive'){
+    dayNo = kind === 'daily' ? dayIdx() : +x;
+    if (S.daily[dayNo]) return go('#result/' + dayNo);
+    set = dailySet(dayNo); label = (kind === 'daily' ? 'Daily Dive #' : 'Archive #') + dayNo;
+  } else if (kind === 'pack'){
+    set = weightedSet(packPrompts(x)); label = PACKS[x].name;
+  } else { set = weightedSet(eligible); label = 'Unlimited'; }
+  dive = {kind, pack: x, dayNo, label, set, i:0, res:[], score:0};
+  if (scene.cam > OFF + 5) scene.jump(0);
+  scene.go(OFF, 1100);
+  promptScreen();
+};
+function hud(){
+  return `<div class="hud shadow">
+    <div><div class="mute" style="font-size:12px;letter-spacing:.06em;text-transform:uppercase">${esc(dive.label)}</div><div class="depth" id="depth">${m(dive.score)}</div></div>
+    <div class="pips">${dive.set.map((_, k) => {
+      const r = dive.res[k]; const col = r ? `var(--t-${r.tier})` : '';
+      return `<i class="${k === dive.i && !r ? 'cur' : ''}" style="${col ? 'background:' + col + ';border-color:' + col : ''}"></i>`; }).join('')}</div>
+  </div>`;
+}
+function promptScreen(){
+  const p = P[dive.set[dive.i]];
+  const tried = [];
+  app.innerHTML = `${back('#home', 'Surface')}${hud()}<div class="grow"></div>
+  <div class="glass dock">
+    <div class="mute" style="font-size:13px">Prompt ${dive.i + 1} of 7 · ${p.a.length} answers below</div>
+    <div class="prompt">${esc(p.q)}</div>
+    <div class="o2" id="o2"><b id="o2t">O₂</b><div class="track"><i id="o2b"></i></div></div>
+    <form class="ans" id="f" autocomplete="off"><input id="in" placeholder="Type a word from your list…" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="btn primary small">Dive</button></form>
+    <div class="feedback" id="fb"></div><div class="tried" id="tr"></div>
+  </div>`;
+  const input = $('#in'); input.focus({preventScroll: true});
+  const secs = S.settings.timer, t0 = performance.now(); let lastTick = -1;
+  const bar = $('#o2b'), o2 = $('#o2'), o2t = $('#o2t');
+  if (secs){
+    const loop = now => {
+      const left = secs - (now - t0) / 1000;
+      bar.style.transform = `scaleX(${Math.max(0, left / secs)})`;
+      o2t.textContent = Math.max(0, Math.ceil(left)) + 's';
+      if (left < 6){ o2.classList.add('low'); const s = Math.ceil(left); if (s !== lastTick && s > 0){ lastTick = s; sfx.tick(); } }
+      if (left <= 0){ timerId = null; return finishPrompt(null); }
+      timerId = requestAnimationFrame(loop);
+    };
+    timerId = requestAnimationFrame(loop);
+  } else o2.style.display = 'none';
+  $('#f').onsubmit = e => {
+    e.preventDefault();
+    const v = input.value.trim(); if (!v) return;
+    const c = match(v, p.a), fb = $('#fb');
+    const hit = c.find(n => p.a.includes(n));
+    if (hit){ stopTimer(); return finishPrompt(hit); }
+    sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+    if (c.length){
+      const w = byN.get(c[0]);
+      fb.innerHTML = `<b>${esc(w.w)}</b> is on your list, but doesn't fit — <span class="mute">${esc(w.d)}</span>`;
+      S.seen[w.n] = (S.seen[w.n] || 0) + 1; save();
+    } else fb.textContent = `“${v}” isn't one of your 564 words.`;
+    tried.push(v); $('#tr').innerHTML = tried.map(t => `<span>${esc(t)}</span>`).join('');
+    input.value = '';
+  };
+}
+function finishPrompt(n){
+  document.activeElement?.blur();
+  const p = P[dive.set[dive.i]];
+  const tier = n ? tierOf(p, n) : 'miss';
+  const pts = TIERS[tier].pts, isNew = n && !S.found[n];
+  dive.res.push({tier, n, pts, prompt: dive.set[dive.i]});
+  const from = dive.score; dive.score += pts;
+  if (n){ S.found[n] = (S.found[n] || 0) + 1; sfx.good(tier); } else { sfx.pop(); scene.shake(); }
+  p.a.forEach(k => S.seen[k] = (S.seen[k] || 0) + 1);
+  S.tiers[tier] = (S.tiers[tier] || 0) + 1; save();
+  const dur = pts ? scene.go(OFF + dive.score * 10, 700 + pts * 14) : 400;
+  const sorted = p.a.slice().sort((a, b) => TIERS[tierOf(p, b)].pts - TIERS[tierOf(p, a)].pts || byN.get(a).z - byN.get(b).z);
+  const last = dive.i === 6;
+  app.innerHTML = `${back('#home', 'Surface')}${hud()}<div class="grow"></div><div id="sheetslot"></div>`;
+  const sp = document.createElement('div'); sp.className = 'splash';
+  sp.innerHTML = `<div class="w">${n ? esc(byN.get(n).w) : 'Out of air'}</div>${chip(tier)}<div class="plus">${pts ? '↓ ' + (pts * 10).toLocaleString() + ' m' : 'no descent'}</div>${isNew ? `<div style="margin-top:6px;color:var(--accent);font-size:13px;font-weight:600">✦ new word mastered</div>` : ''}`;
+  document.body.appendChild(sp); after(2500, () => sp.remove());
+  countUp($('#depth'), from, dive.score, dur);
+  after(Math.max(900, dur * .8), () => {
+    $('#sheetslot').outerHTML = `<div class="glass solid dock sheet">
+      <div class="row between"><span class="mute" style="font-size:13px">${esc(p.q)}</span></div>
+      <div class="mute" style="font-size:12px;margin-top:8px;letter-spacing:.06em;text-transform:uppercase">Everything down here — tap to study</div>
+      <div class="alist">${sorted.map(k => wordCard(k, {tier: tierOf(p, k), mine: k === n, isNew: k === n && isNew})).join('')}</div>
+      <button class="btn primary" style="margin-top:14px;position:sticky;bottom:0" id="next">${last ? 'Surface & see results ↑' : 'Keep diving ↓'}</button>
+    </div>`;
+    $('#next').onclick = () => { if (last) endDive(); else { dive.i++; promptScreen(); } };
+  });
+}
+function countUp(el, a, b, dur = 700){
+  const t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / dur); el.textContent = m(Math.round(a + (b - a) * ease(k))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function endDive(){
+  const rec = {score: dive.score, tiers: dive.res.map(r => r.tier), ns: dive.res.map(r => r.n), set: dive.set, label: dive.label, date: Date.now(), kind: dive.kind};
+  if (dive.dayNo) S.daily[dive.dayNo] = rec;
+  if (dive.kind === 'pack') S.packs[dive.pack] = Math.max(S.packs[dive.pack] || 0, dive.score);
+  S.history.push({score: dive.score, kind: dive.kind, date: Date.now()}); save();
+  if (dive.dayNo) go('#result/' + dive.dayNo); else resultScreen(rec, true);
+}
+const shareText = rec => `LEXIDEEP · ${rec.label}\n${m(rec.score)} · ${ZONES[zoneIdx(rec.score * 10)].name}\n${rec.tiers.map(t => TIERS[t].emo).join('')}`;
+function profileSVG(rec){
+  const w = 320, h = 170, max = 7000, y = d => 8 + d / max * (h - 16);
+  const bands = ZONES.map((Z, i) => { const a = Z.d, b = ZONES[i + 1]?.d ?? max; return `<rect x="0" y="${y(a)}" width="${w}" height="${y(b) - y(a)}" fill="${Z.col}" opacity="${.06 + i * .03}"/>${i ? `<text x="${w - 4}" y="${y(a) + 11}" text-anchor="end" font-size="8" fill="#9cc0d4" opacity=".7" font-family="Inter">${Z.name.toUpperCase()}</text>` : ""}`; }).join('');
+  let d = 0; const pts = [[0, 0]];
+  rec.tiers.forEach((t, i) => { const x = (i + 1) / 7 * (w - 20); pts.push([x - 14, d]); d += TIERS[t].pts * 10; pts.push([x, d]); });
+  const path = pts.map(([x, dd], i) => `${i ? 'L' : 'M'}${(x + 10).toFixed(1)} ${y(dd).toFixed(1)}`).join(' ');
+  const dots = pts.filter((_, i) => i && i % 2 === 0).map(([x, dd], i) => `<circle cx="${x + 10}" cy="${y(dd)}" r="5" fill="var(--t-${rec.tiers[i]})" stroke="#02131f" stroke-width="1.5"/>`).join('');
+  return `<svg class="profile" viewBox="0 0 ${w} ${h}">${bands}<path d="${path}" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/>${dots}</svg>`;
+}
+function resultScreen(rec, again){
+  scene.go(OFF + rec.score * 10, 1500);
+  const gems = rec.tiers.filter(t => t === 'gem').length;
+  app.innerHTML = `${back()}
+  <div class="glass dock" style="text-align:center;margin-top:6px">
+    <div class="mute" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase">${esc(rec.label)}</div>
+    <div class="depth" style="font-size:48px;margin-top:6px">${m(rec.score)}</div>
+    <div style="font-weight:700;margin-top:4px">${ZONES[zoneIdx(rec.score * 10)].name}${rec.score >= 700 ? ' · trench floor!' : ''}</div>
+    ${gems ? `<div class="mute" style="font-size:13px">${gems} 💎 found</div>` : ''}
+    ${profileSVG(rec)}
+    <div class="share">${rec.tiers.map(t => TIERS[t].emo).join('')}</div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="sh">📋 Copy result</button>
+      ${again ? `<button class="btn primary" id="again">Dive again ↓</button>` : `<button class="btn primary" data-go="#dive/unlimited">Unlimited ↓</button>`}
+    </div>
+  </div>
+  <h3 class="shadow" style="margin:22px 0 10px">Your dive, prompt by prompt</h3>
+  <div class="list">${rec.set.map((pi, k) => {
+    const p = P[pi], gm = gemOf(p), n = rec.ns[k];
+    return `<div class="glass" style="padding:14px">
+      <div class="row between"><span style="font-weight:600;font-size:14px">${esc(p.q.replace(/^Name (a|an) /, ''))}</span>${chip(rec.tiers[k])}</div>
+      <div class="alist" style="margin-top:8px">${n ? wordCard(n, {tier: rec.tiers[k]}) : ''}${n !== gm ? wordCard(gm, {tier: 'gem'}) : ''}</div>
+    </div>`; }).join('')}</div>`;
+  $('#sh').onclick = async () => { try { await navigator.clipboard.writeText(shareText(rec)); toast('Copied — paste it anywhere'); } catch { toast(shareText(rec)); } };
+  if (again) $('#again').onclick = () => { scene.jump(0); go(dive.kind === 'pack' ? '#dive/pack:' + dive.pack : '#dive/unlimited'); };
+}
+routes.result = arg => { const rec = S.daily[+arg]; if (!rec) return go('#home'); resultScreen(rec, false); };
+
+/* ---------- PACKS ---------- */
+routes.packs = () => page('Themed packs', `<p class="mute shadow" style="margin-top:0">7 prompts from one theme, tilted toward words you haven't mastered.</p>
+  <div class="list">${Object.entries(PACKS).map(([k, v]) => {
+    const ws = packWords(k), f = ws.filter(n => S.found[n]).length;
+    return `<button class="li" data-go="#dive/pack:${k}" style="display:block">
+      <div class="row between"><b>${v.ico} ${v.name}</b><small class="mute mono">${S.packs[k] ? 'best ' + m(S.packs[k]) : packPrompts(k).length + ' prompts'}</small></div>
+      <div class="bar" style="margin:10px 0 6px;height:5px"><i style="width:${f / ws.length * 100}%"></i></div>
+      <small class="mute">${f} / ${ws.length} words mastered</small></button>`; }).join('')}</div>`, 250);
+
+/* ---------- ARCHIVE ---------- */
+routes.archive = () => {
+  const today = dayIdx(); const rows = [];
+  for (let i = today; i >= Math.max(1, today - 59); i--) rows.push(i);
+  const fmt = i => dayDate(i).toLocaleDateString(undefined, {month: 'short', day: 'numeric', timeZone: 'UTC'});
+  page('Archive', `<div class="list">${rows.map(i => { const r = S.daily[i];
+    return `<button class="li" data-go="${r ? '#result/' + i : (i === today ? '#dive/daily' : '#dive/archive:' + i)}">
+      <span><b>#${i}</b> <span class="mute">· ${fmt(i)}${i === today ? ' · today' : ''}</span></span>
+      <span>${r ? `<span style="font-size:12px">${r.tiers.map(t => TIERS[t].emo).join('')}</span> <b class="mono">${m(r.score)}</b>` : '<span class="mute">Dive ↓</span>'}</span></button>`; }).join('')}</div>
+  ${today < 8 ? `<p class="mute shadow" style="font-size:13px;margin-top:14px">Lexideep launched ${fmt(1)}, so the archive grows one dive a day.</p>` : ''}`, 150);
+};
+
+/* ---------- WORD BOOK ---------- */
+let bookFilter = 'all';
+routes.book = () => {
+  page(`Word book <span class="mute mono" style="font-size:15px;font-weight:500">${foundCount()} / ${W.length}</span>`, `
+  <input class="search" id="q" placeholder="Search words or meanings…">
+  <div class="seg" id="seg">${['all', 'mastered', 'not yet', 'seen, not used'].map(f => `<button data-f="${f}" class="${f === bookFilter ? 'on' : ''}">${f}</button>`).join('')}</div>
+  <div class="glass solid" style="padding:10px"><div class="alist" id="bl" style="margin:0"></div></div>`, 900);
+  const draw = () => {
+    const q = $('#q').value.trim().toLowerCase();
+    let list = W.filter(w => !q || w.w.toLowerCase().includes(q) || w.d.toLowerCase().includes(q));
+    if (bookFilter === 'mastered') list = list.filter(w => S.found[w.n]);
+    if (bookFilter === 'not yet') list = list.filter(w => !S.found[w.n]);
+    if (bookFilter === 'seen, not used') list = list.filter(w => !S.found[w.n] && S.seen[w.n]);
+    $('#bl').innerHTML = list.length ? list.map(w => wordCard(w.n, {check: S.found[w.n]})).join('') : '<p class="mute" style="margin:8px">Nothing here yet.</p>';
+  };
+  $('#q').oninput = draw;
+  $('#seg').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; bookFilter = b.dataset.f; [...$('#seg').children].forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  draw();
+};
+
+/* ---------- STATS ---------- */
+routes.stats = () => {
+  const h = S.history, scores = h.map(x => x.score);
+  const days = Object.keys(S.daily).length;
+  let streak = 0; for (let d = dayIdx(); S.daily[d]; d--) streak++;
+  if (!streak) for (let d = dayIdx() - 1; S.daily[d]; d--) streak++;
+  const tot = TIER_ORDER.reduce((a, t) => a + (S.tiers[t] || 0), 0) || 1;
+  const best = scores.length ? Math.max(...scores) : 0;
+  page('My dives', `<div class="grid2">
+    <div class="stat"><b>${h.length}</b><span>dives</span></div>
+    <div class="stat"><b>${scores.length ? m(best) : '—'}</b><span>deepest · ${ZONES[zoneIdx(best * 10)].name}</span></div>
+    <div class="stat"><b>${scores.length ? m(Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)) : '—'}</b><span>average depth</span></div>
+    <div class="stat"><b>${streak}🔥</b><span>daily streak · ${days} dailies</span></div>
+  </div>
+  <div class="glass" style="margin-top:12px">
+    <div class="row between" style="margin-bottom:8px"><b>Words mastered</b><span class="mute mono">${foundCount()} / ${W.length}</span></div>
+    <div class="bar"><i style="width:${foundCount() / W.length * 100}%"></i></div>
+    <p class="mute" style="font-size:13px;margin:10px 0 0">${Object.keys(S.seen).length} words seen in reveals. A word counts as mastered once you've produced it yourself.</p>
+  </div>
+  <div class="glass" style="margin-top:12px"><b>Tier spread</b>
+    <table style="margin-top:8px">${TIER_ORDER.map(t => `<tr><td>${chip(t)}</td><td style="width:55%"><div class="bar"><i style="width:${(S.tiers[t] || 0) / tot * 100}%;background:var(--t-${t})"></i></div></td><td style="text-align:right" class="mute mono">${S.tiers[t] || 0}</td></tr>`).join('')}</table>
+  </div>`, best * 10 + OFF);
+};
+
+/* ---------- HOW ---------- */
+routes.how = () => page('How to play', `<div class="glass">
+    <p style="margin-top:0">Each dive is <b>7 prompts</b> with <b>${S.settings.timer || '∞'}${S.settings.timer ? ' seconds' : ''}</b> of oxygen each. Type one word from your SAT list that fits the meaning. Wrong guesses are free. Keep trying until you land one or run out of air.</p>
+    <p>Common answers keep you shallow. <b>Rarer words dive deeper.</b> Each point is 10 m, and a perfect dive reaches the <b>trench floor at 7,000 m</b>, passing through five ocean zones.</p>
+    <table>${['surface','clever','reef','rare','abyss','gem'].map(t => `<tr><td>${chip(t)}</td><td class="mute">${{surface:'Everyday word',clever:'The "smart" word everyone reaches for',reef:'Solid vocabulary',rare:'Genuinely uncommon',abyss:'Deep-cut vocabulary',gem:'The rarest fit for that prompt'}[t]}</td><td class="mono" style="text-align:right">${m(TIERS[t].pts)}</td></tr>`).join('')}</table>
+    <p>Plurals, tenses and small typos are accepted (“abated”, “mitigating”, “exacerbte”).</p>
+    <p style="margin-bottom:0">After each prompt you see <b>every</b> valid answer with its definition and example sentence. Words you produce yourself count as <b>mastered</b>. The goal is all 564.</p>
+  </div>
+  <div class="glass" style="margin-top:12px"><p style="margin:0"><b>Daily Dive</b>: one fixed set a day, one attempt. <b>Unlimited</b>: endless dives, tilted toward words you haven't mastered. <b>Packs</b>: themed dives. <b>Archive</b>: catch up on missed dailies. <b>Pass the Puffer</b>: pass-and-play. Name a fitting word before the hidden fuse pops. 3 lives each.</p></div>`, 600);
+
+/* ---------- SETTINGS ---------- */
+routes.settings = () => {
+  page('Settings', `<div class="glass">
+    <label class="opt">Oxygen per prompt <select id="ti">${[25, 40, 60, 0].map(s => `<option value="${s}" ${S.settings.timer === s ? 'selected' : ''}>${s ? s + ' s' : 'Unlimited'}</option>`).join('')}</select></label>
+    <label class="opt">Sound <input type="checkbox" id="so" ${S.settings.sound ? 'checked' : ''}></label>
+    <div style="padding-top:14px"><button class="btn" id="rs" style="color:var(--warn)">Reset all progress</button></div>
+  </div>`, 120);
+  $('#ti').onchange = e => { S.settings.timer = +e.target.value; save(); };
+  $('#so').onchange = e => { S.settings.sound = e.target.checked; save(); };
+  $('#rs').onclick = () => { if (confirm('Erase all dives, stats and mastered words? This cannot be undone.')) { S = structuredClone(DEF); save(); toast('Progress reset'); } };
+};
+
+/* ---------- PASS THE PUFFER ---------- */
+const party = { raf: null, stop(){ if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; } };
+let partyNames = ['Player 1', 'Player 2'];
+routes.party = () => {
+  const draw = () => {
+    page('🐡 Pass the Puffer', `
+    <p class="mute shadow" style="margin-top:0">Pass-and-play on one device. A hidden fuse (10–30 s) burns while the puffer goes round. On your turn, type a word that fits and hasn't been used, and the puffer passes on. If it pops on you, you lose a life. Last diver standing wins.</p>
+    <div class="glass"><div id="pn">${partyNames.map((n, i) => `<div class="pin"><input class="search" style="margin:0" value="${esc(n)}" data-i="${i}">${partyNames.length > 2 ? `<button class="btn small" data-rm="${i}">✕</button>` : ''}</div>`).join('')}</div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="add" ${partyNames.length >= 8 ? 'disabled' : ''}>+ Add player</button><button class="btn primary" id="go">Start</button></div></div>`, 1400);
+    $('#pn').oninput = e => { if (e.target.dataset.i) partyNames[+e.target.dataset.i] = e.target.value; };
+    $('#pn').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { partyNames.splice(+b.dataset.rm, 1); draw(); } };
+    $('#add').onclick = () => { partyNames.push('Player ' + (partyNames.length + 1)); draw(); };
+    $('#go').onclick = () => startParty(partyNames.map((n, i) => n.trim() || 'Player ' + (i + 1)));
+  };
+  draw();
+};
+function startParty(names){
+  const pool = P.map((p, i) => i).filter(i => P[i].a.length >= 5);
+  const G = {pl: names.map(n => ({n, lives: 3})), turn: 0, prompt: null, used: [], end: 0, t0: 0, msg: ''};
+  const newPrompt = () => { G.prompt = pool[Math.floor(Math.random() * pool.length)]; G.used = []; };
+  const newFuse = () => { G.end = performance.now() + (10 + Math.random() * 20) * 1000; G.t0 = performance.now(); };
+  const alive = () => G.pl.filter(p => p.lives > 0);
+  const nextTurn = () => { do G.turn = (G.turn + 1) % G.pl.length; while (G.pl[G.turn].lives <= 0); };
+  newPrompt(); newFuse();
+  const draw = () => {
+    const p = P[G.prompt];
+    app.innerHTML = `${back('#party', 'Leave')}
+    <div class="players">${G.pl.map((x, i) => `<span class="pl ${i === G.turn ? 'turn' : ''} ${x.lives <= 0 ? 'out' : ''}">${esc(x.n)} ${'❤️'.repeat(Math.max(0, x.lives))}</span>`).join('')}</div>
+    <div class="grow"></div><div class="puffer" id="pf">🐡</div>
+    <div class="glass dock">
+      <div class="mute" style="font-size:13px"><b style="color:var(--ink)">${esc(G.pl[G.turn].n)}</b>, it's on you · ${p.a.length - G.used.length} answers left</div>
+      <div class="prompt">${esc(p.q)}</div>
+      <form class="ans" id="f" autocomplete="off"><input id="in" placeholder="Quick, a word…" autocapitalize="off" spellcheck="false"><button class="btn primary small">Pass</button></form>
+      <div class="feedback" id="fb">${G.msg}</div>
+      <div class="used">${G.used.map(n => `<span>${esc(byN.get(n).w)}</span>`).join('')}</div>
+    </div>`;
+    G.msg = '';
+    $('#in').focus({preventScroll: true});
+    $('#f').onsubmit = e => {
+      e.preventDefault();
+      const v = $('#in').value.trim(); if (!v) return;
+      const c = match(v, p.a), hit = c.find(n => p.a.includes(n)), fb = $('#fb');
+      if (hit && G.used.includes(hit)){ sfx.bad(); fb.textContent = `${byN.get(hit).w} was already used.`; $('#in').value = ''; return; }
+      if (!hit){ sfx.bad(); fb.innerHTML = c.length ? `<b>${esc(byN.get(c[0]).w)}</b> doesn't fit.` : `Not on the list.`; $('#in').value = ''; return; }
+      sfx.pass(); G.used.push(hit); S.found[hit] = (S.found[hit] || 0) + 1; save();
+      if (G.end - performance.now() < 8000) G.end = performance.now() + 8000;
+      if (G.used.length === p.a.length){ G.msg = 'Prompt cleared! New prompt.'; newPrompt(); }
+      nextTurn(); draw();
+    };
+  };
+  const loop = now => {
+    const pf = $('#pf');
+    if (pf) pf.style.transform = `scale(${1 + Math.min(1.1, (now - G.t0) / 25000)})`;
+    if (now >= G.end){
+      sfx.pop(); scene.shake(); const loser = G.pl[G.turn]; loser.lives--;
+      const p = P[G.prompt], missed = p.a.filter(n => !G.used.includes(n));
+      if (alive().length <= 1){ party.raf = null; return partyOver(alive()[0] || loser, p, missed); }
+      G.msg = `💥 Popped on <b>${esc(loser.n)}</b>! Unused: ${missed.slice(0, 6).map(n => esc(byN.get(n).w)).join(', ')}`;
+      if (loser.lives <= 0) nextTurn();
+      newPrompt(); newFuse(); draw();
+    }
+    party.raf = requestAnimationFrame(loop);
+  };
+  draw(); party.raf = requestAnimationFrame(loop);
+}
+function partyOver(winner, p, missed){
+  app.innerHTML = `${back('#home')}<div class="grow"></div><div class="glass dock" style="text-align:center"><div class="puffer">💥</div>
+    <h2>${esc(winner.n)} wins!</h2><p class="mute">Last prompt: ${esc(p.q)}</p>
+    <div class="alist sheet" style="text-align:left;max-height:40vh">${missed.map(n => wordCard(n, {tier: tierOf(p, n)})).join('')}</div>
+    <button class="btn primary" style="margin-top:14px" data-go="#party">Play again</button></div>`;
+}
+
+window.__lexi = {match, tierOf, gemOf, P, W, dailySet, scene};
+scene.jump(0);
+render();
+})();
+</script>
+</body>
+</html>
